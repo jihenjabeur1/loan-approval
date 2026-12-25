@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:18
+    container_name: loan-db
+    environment:
+      POSTGRES_DB: loans
+      POSTGRES_USER: loan_app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - loan-data:/var/lib/postgresql
+
+volumes:
+  loan-data:
