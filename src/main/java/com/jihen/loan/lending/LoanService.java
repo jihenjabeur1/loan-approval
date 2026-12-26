@@ -2,6 +2,7 @@ package com.jihen.loan.lending;
 
 import java.math.BigDecimal;
 
+import com.jihen.loan.common.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,7 +33,7 @@ public class LoanService {
     }
 
     @Transactional
-    public void approve(Long loanId,Long userId){
+    public Loan approve(Long loanId,Long userId){
         AppUser user = appUserRepository.findById(userId)
         .orElseThrow(() -> new IllegalArgumentException("User not found."));
         if (user.getRole() != Role.APPROVER)
@@ -41,19 +42,21 @@ public class LoanService {
         .orElseThrow(()-> new IllegalArgumentException("Loan not found!"));
         loan.approve(user);
         auditLogRepository.save(new AuditLog(loan, user, AuditAction.APPROVED));
+        return loan;
     }
     @Transactional
-    public void reject(Long loanId, Long userId) {
-    AppUser user = appUserRepository.findById(userId)
-            .orElseThrow(() -> new IllegalArgumentException("User not found."));
-    if (user.getRole() != Role.APPROVER) {
-        throw new NotAllowedException("Only an approver can decide on a loan.");
-    }
-    Loan loan = loanRepository.findById(loanId)
-            .orElseThrow(() -> new IllegalArgumentException("Loan not found."));
-    loan.reject(user);
-    auditLogRepository.save(new AuditLog(loan, user, AuditAction.REJECTED));
-    }
+    public Loan reject(Long loanId, Long userId) {
+        AppUser user = appUserRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found."));
+        if (user.getRole() != Role.APPROVER) {
+            throw new NotAllowedException("Only an approver can decide on a loan.");
+        }
+        Loan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new IllegalArgumentException("Loan not found."));
+        loan.reject(user);
+        auditLogRepository.save(new AuditLog(loan, user, AuditAction.REJECTED));
+        return loan;}
+    
     @Transactional
     public Loan create(BigDecimal amount, int durationMonths, Long clientId, Long userId) {
         Client client = clientRepository.findById(clientId)
@@ -65,5 +68,10 @@ public class LoanService {
         loanRepository.save(loan);
         auditLogRepository.save(new AuditLog(loan, user, AuditAction.CREATED));
         return loan;
+    }
+    @Transactional(readOnly = true)
+    public Loan get(Long loanId) {
+        return loanRepository.findById(loanId)
+                .orElseThrow(() -> new NotFoundException("Loan not found."));
     }
 }
